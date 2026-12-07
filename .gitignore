@@ -1,0 +1,57 @@
+# Environment & Sensitive Config
+.env
+*.local
+
+# Composer Dependencies & Local Installer
+/vendor/
+composer-setup.php
+composer.phar
+
+# CodeIgniter Writable Runtime Files
+writable/cache/*
+!writable/cache/index.html
+!writable/cache/.htaccess
+
+writable/debugbar/*
+!writable/debugbar/index.html
+!writable/debugbar/.htaccess
+
+writable/logs/*
+!writable/logs/index.html
+!writable/logs/.htaccess
+
+writable/session/*
+!writable/session/index.html
+!writable/session/.htaccess
+
+writable/uploads/*
+!writable/uploads/index.html
+!writable/uploads/.htaccess
+
+# User / CMS Uploaded Assets
+public/uploads/articles/*
+!public/uploads/articles/.gitkeep
+
+# Internal Planning, PRD & Draft Documents
+1_PRD_Free Online PDF & Image Tools.docx
+2_PRD_Free Online PDF & Image Tools_Visitor Data and Analytics System.txt
+Free Online PDF & Image Tools Product Requirements.pdf
+prd_output.txt
+Panduan_Implementasi_AI_Background_Remover_VPS_Toolvio.docx
+Panduan_Setup_Cron_Job_Toolvio.docx
+
+# Python Cache & Virtual Environments
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# PHPUnit
+.phpunit.result.cache
+.phpunit.cache/
+
+# IDE & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
