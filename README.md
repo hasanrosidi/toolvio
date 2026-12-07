@@ -198,7 +198,7 @@ composer test
 
 ## Additional Documentation
 - [VPS Hosting Recommendations](VPS.md) *(Indonesian)*
-- [Linux VPS Installation Guide](vps_installation_guide.md) *(Indonesian)*
+- [Linux VPS Installation Guide](vps_installation_guide.md) ([Bahasa Indonesia](vps_installation_guide.id.md))
 
 ## License
 This project is built on CodeIgniter 4 and distributed under the [MIT License](LICENSE).

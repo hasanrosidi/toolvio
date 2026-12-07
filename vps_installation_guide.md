@@ -1,110 +1,112 @@
-# Panduan Lengkap Instalasi Toolvio pada Hosting VPS Linux (Ubuntu 22.04 / 24.04 LTS)
+# Complete Toolvio Installation Guide on Linux VPS Hosting (Ubuntu 22.04 / 24.04 LTS)
 
-Panduan teknis ini menjelaskan langkah demi langkah untuk melakukan deploy dan konfigurasi website **Toolvio** pada server VPS Linux dengan LAMP/LEMP Stack, lengkap dengan setup engine AI Background Remover secara offline.
+> **Language:** English | [Bahasa Indonesia](vps_installation_guide.id.md)
+
+This technical guide explains step by step how to deploy and configure the **Toolvio** website on a Linux VPS server using a LAMP/LEMP stack, complete with an offline AI Background Remover engine setup.
 
 ---
 
-## 🛠️ Persyaratan Sistem Minimum
-- **OS**: Ubuntu 22.04 LTS atau Ubuntu 24.04 LTS
-- **Spesifikasi**: Minimum 2 GB RAM (Rekomendasi 4 GB RAM untuk kelancaran model AI u2net)
-- **Web Server**: Apache2 atau Nginx
+## 🛠️ Minimum System Requirements
+- **OS**: Ubuntu 22.04 LTS or Ubuntu 24.04 LTS
+- **Specs**: Minimum 2 GB RAM (4 GB RAM recommended for smooth `u2net` AI model inference)
+- **Web Server**: Apache2 or Nginx
 - **Engine**: PHP 8.1 / 8.2 / 8.3 & MySQL/MariaDB
-- **AI Backend**: Python 3.10+ & library `rembg[cpu]`
+- **AI Backend**: Python 3.10+ & `rembg[cpu]` library
 
 ---
 
-## 📋 Langkah 1: Update Server & Instalasi Dependensi Sistem
-Hubungkan SSH Anda ke server VPS, kemudian jalankan perintah untuk memperbarui paket sistem dan memasang pustaka pendukung:
+## 📋 Step 1: Update Server & Install System Dependencies
+Connect to your VPS via SSH, then run the following commands to update system packages and install supporting libraries:
 
 ```bash
 # Update repository
 sudo apt update && sudo apt upgrade -y
 
-# Install dependensi sistem dasar dan python
+# Install base system dependencies and Python
 sudo apt install -y python3-pip python3-venv python3-dev build-essential \
 libgl1-mesa-glx libglib2.0-0 git unzip curl
 ```
 
 ---
 
-## 🐘 Langkah 2: Instalasi Apache/Nginx, PHP, dan Database
-Pilih salah satu web server (Apache atau Nginx). Di bawah ini menggunakan **Apache2** (paling umum dan mudah mendukung `.htaccess` CodeIgniter 4):
+## 🐘 Step 2: Install Apache/Nginx, PHP, and Database
+Choose a web server (Apache or Nginx). The example below uses **Apache2** (the most common setup with built-in support for CodeIgniter 4 `.htaccess`):
 
 ```bash
 # 1. Install Apache & MySQL
 sudo apt install -y apache2 mysql-server
 
-# 2. Install PHP dan Ekstensi yang Dibutuhkan CodeIgniter 4
+# 2. Install PHP and extensions required by CodeIgniter 4
 sudo apt install -y php php-cli php-fpm php-mysql php-intl php-mbstring \
 php-curl php-xml php-gd php-zip php-json
 
-# 3. Aktifkan modul rewrite Apache (Sangat Penting untuk routing CI4)
+# 3. Enable Apache rewrite module (required for CI4 routing)
 sudo a2enmod rewrite
 sudo systemctl restart apache2
 ```
 
 ---
 
-## 🐍 Langkah 3: Setup Virtual Environment Python & AI rembg
-Agar model AI Background Remover u2net dapat bekerja secara lokal tanpa API key eksternal, setup Python virtualenv di direktori `/var/www/v-env`:
+## 🐍 Step 3: Set Up Python Virtual Environment & AI `rembg`
+To allow the `u2net` AI Background Remover model to run locally without an external API key, set up a Python virtual environment in `/var/www/v-env`:
 
 ```bash
-# 1. Buat folder v-env dan atur kepemilikan awal
+# 1. Create the v-env directory and set initial ownership
 sudo mkdir -p /var/www/v-env
 sudo chown -R $USER:$USER /var/www/v-env
 
-# 2. Buat virtual environment python
+# 2. Create the Python virtual environment
 python3 -m venv /var/www/v-env
 
-# 3. Aktifkan virtual environment
+# 3. Activate the virtual environment
 source /var/www/v-env/bin/activate
 
-# 4. Pasang library rembg dengan CPU backend (onnxruntime) & Pillow
+# 4. Install rembg with CPU backend (onnxruntime) & Pillow
 pip install --upgrade pip
 pip install "rembg[cpu]" pillow
 
-# 5. Keluar dari virtual environment
+# 5. Deactivate the virtual environment
 deactivate
 ```
 
-### Download Model AI u2net secara Manual (Opsional & Direkomendasikan)
-Agar saat user menggunakan tool untuk pertama kalinya tidak lambat karena server harus mengunduh file model 170MB, kita buat folder `.u2net` untuk user web server (`www-data`):
+### Manually Download the `u2net` AI Model (Optional & Recommended)
+To avoid a slow first-time request while the server downloads the 170 MB model file, create the `.u2net` cache folder for the web server user (`www-data`):
 
 ```bash
-# Buat direktori home untuk www-data jika belum ada, lalu buat folder cache .u2net
+# Create the .u2net cache directory for www-data
 sudo mkdir -p /var/www/.u2net
 sudo chown -R www-data:www-data /var/www/.u2net
 
-# Unduh model u2net.onnx secara manual ke direktori tersebut
+# Manually download the u2net.onnx model into that directory
 sudo wget -O /var/www/.u2net/u2net.onnx https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx
 sudo chown www-data:www-data /var/www/.u2net/u2net.onnx
 ```
 
 ---
 
-## 📂 Langkah 4: Upload File Project & Atur Permission
-1. Unggah seluruh isi folder project Toolvio Anda ke `/var/www/html/toolvio`.
-2. Atur hak akses kepemilikan file agar Apache dapat menulis file temporary hasil konversi ke dalam direktori `writable/` dan `public/uploads/`:
+## 📂 Step 4: Upload Project Files & Set Permissions
+1. Upload the entire Toolvio project folder to `/var/www/html/toolvio`.
+2. Set file ownership and permissions so Apache can write temporary conversion files to `writable/` and `public/uploads/`:
 
 ```bash
-# Ubah kepemilikan folder ke user web server (www-data)
+# Change folder ownership to the web server user (www-data)
 sudo chown -R www-data:www-data /var/www/html/toolvio
 
-# Atur permission folder writable dan public/uploads agar bisa ditulis (Writable)
+# Make writable and public/uploads directories writable
 sudo chmod -R 775 /var/www/html/toolvio/writable
 sudo chmod -R 775 /var/www/html/toolvio/public/uploads
 ```
 
 ---
 
-## 🌐 Langkah 5: Konfigurasi Virtual Host Apache
-Buat berkas konfigurasi baru untuk domain Anda:
+## 🌐 Step 5: Configure Apache Virtual Host
+Create a new virtual host configuration file for your domain:
 
 ```bash
 sudo nano /etc/apache2/sites-available/toolvio.conf
 ```
 
-Tempel konfigurasi berikut (sesuaikan `ServerName` dengan domain Anda, arahkan `DocumentRoot` ke folder `public` project):
+Paste the following configuration (replace `ServerName` with your domain and point `DocumentRoot` to the project's `public` folder):
 
 ```apache
 <VirtualHost *:80>
@@ -123,7 +125,7 @@ Tempel konfigurasi berikut (sesuaikan `ServerName` dengan domain Anda, arahkan `
 </VirtualHost>
 ```
 
-Aktifkan konfigurasi virtual host baru dan restart web server:
+Enable the new virtual host configuration and restart Apache:
 ```bash
 sudo a2ensite toolvio.conf
 sudo a2dissite 000-default.conf
@@ -132,28 +134,28 @@ sudo systemctl restart apache2
 
 ---
 
-## 🗄️ Langkah 6: Konfigurasi Database MySQL
-1. Masuk ke terminal MySQL:
+## 🗄️ Step 6: Configure MySQL Database
+1. Log in to the MySQL shell:
    ```bash
    sudo mysql -u root
    ```
-2. Buat database baru dan user baru dengan akses penuh:
+2. Create a new database and user with full privileges:
    ```sql
    CREATE DATABASE online_tools CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   CREATE USER 'toolvio_user'@'localhost' IDENTIFIED BY 'PasswordKuatAnda123!';
+   CREATE USER 'toolvio_user'@'localhost' IDENTIFIED BY 'YourStrongPassword123!';
    GRANT ALL PRIVILEGES ON online_tools.* TO 'toolvio_user'@'localhost';
    FLUSH PRIVILEGES;
    EXIT;
    ```
-3. Import skema dan data awal dari database local Anda menggunakan file SQL ekspor:
+3. Import the database schema and initial data from your SQL file:
    ```bash
    mysql -u toolvio_user -p online_tools < /path/to/your/database_backup.sql
    ```
 
 ---
 
-## ⚙️ Langkah 7: Konfigurasi Berkas `.env`
-Salin berkas `env` bawaan CodeIgniter menjadi `.env` lalu sesuaikan pengaturannya:
+## ⚙️ Step 7: Configure the `.env` File
+Copy CodeIgniter's default `env` file to `.env` and adjust the settings:
 
 ```bash
 cd /var/www/html/toolvio
@@ -161,56 +163,56 @@ cp env .env
 nano .env
 ```
 
-Sesuaikan parameter berikut di dalam file `.env`:
+Update the following parameters in `.env`:
 ```ini
-# Atur ke Production
+# Set to Production
 CI_ENVIRONMENT = production
 
-# URL Utama Website Anda
+# Your website's main URL
 app.baseURL = 'https://yourdomain.com/'
 
-# Konfigurasi Database VPS
+# VPS Database Configuration
 database.default.hostname = localhost
 database.default.database = online_tools
 database.default.username = toolvio_user
-database.default.password = PasswordKuatAnda123!
+database.default.password = YourStrongPassword123!
 database.default.DBDriver = MySQLi
 database.default.DBPrefix = 
 database.default.port     = 3306
 ```
 
-*(Catatan: Controller `RemoveBackground.php` sudah otomatis dikonfigurasi untuk mendeteksi python binary `/var/www/v-env/bin/python` di VPS secara default).*
+*(Note: The `RemoveBackground.php` controller is already configured to automatically detect the `/var/www/v-env/bin/python` binary on a Linux VPS by default.)*
 
 ---
 
-## 🧹 Langkah 8: Setup Cron Job untuk Cleanup Berkas Otomatis
-Sistem Toolvio menghasilkan file temporary hasil konversi. Agar disk server tidak penuh, buat cron job untuk menghapus berkas-berkas lama (lebih dari 30 menit) secara otomatis setiap 5 menit:
+## 🧹 Step 8: Set Up Cron Job for Automatic File Cleanup
+Toolvio generates temporary files during conversions. To prevent server disk space from filling up, create a cron job to automatically delete expired files (older than 30 minutes) every 5 minutes:
 
 ```bash
-# Buka crontab untuk user www-data
+# Open crontab for the www-data user
 sudo crontab -u www-data -e
 ```
 
-Tambahkan baris berikut di baris paling bawah berkas crontab:
+Add the following line at the bottom of the crontab file:
 ```cron
 */5 * * * * php /var/www/html/toolvio/public/index.php cron cleanup >/dev/null 2>&1
 ```
-Simpan dan keluar. Cron job ini akan memicu method pembersihan secara otomatis.
+Save and exit. This cron job will automatically trigger the cleanup method.
 
 ---
 
-## 🔒 Langkah 9: Pasang SSL Gratis (HTTPS Certbot Let's Encrypt)
-Keamanan AdSense & User require HTTPS. Pasang SSL gratis menggunakan Certbot:
+## 🔒 Step 9: Install Free SSL (HTTPS via Let's Encrypt Certbot)
+Security, AdSense, and user trust require HTTPS. Install a free SSL certificate using Certbot:
 
 ```bash
-# Install certbot dan modul apache
+# Install certbot and the Apache plugin
 sudo apt install -y certbot python3-certbot-apache
 
-# Generate dan pasang sertifikat SSL untuk domain Anda
+# Generate and install an SSL certificate for your domain
 sudo certbot --apache -d yourdomain.com -d www.yourdomain.com
 ```
-Ikuti petunjuk di layar, pilih opsi **Redirect** agar seluruh lalu lintas HTTP diarahkan secara otomatis ke HTTPS.
+Follow the on-screen prompts and choose the **Redirect** option so all HTTP traffic is automatically redirected to HTTPS.
 
 ---
 
-🎉 **Instalasi Selesai!** Website Toolvio Anda kini sudah aktif di VPS dengan fitur Background Remover bertenaga AI lokal (tanpa API Key luar), pemotong grid Instagram, visual cropper, database, cron cleanup, dan protokol HTTPS yang aman.
+🎉 **Installation Complete!** Your Toolvio website is now live on your VPS with local AI-powered Background Removal (no external API key required), Instagram grid splitter, visual image cropper, database, automated cron cleanup, and secure HTTPS.
